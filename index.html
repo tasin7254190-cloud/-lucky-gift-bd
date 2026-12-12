@@ -1,3 +1,288 @@
+from pathlib import Path
+import zipfile, textwrap, os
+
+root = Path("/mnt/data/LuckyShopBD")
+(root / "app/src/main/java/com/luckyshopbd").mkdir(parents=True, exist_ok=True)
+(root / "app/src/main/res/values").mkdir(parents=True, exist_ok=True)
+(root / ".github/workflows").mkdir(parents=True, exist_ok=True)
+
+files = {
+"settings.gradle.kts": """
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = "LuckyShopBD"
+include(":app")
+""",
+"build.gradle.kts": """
+plugins {
+    id("com.android.application") version "8.7.3" apply false
+    id("org.jetbrains.kotlin.android") version "2.0.21" apply false
+}
+""",
+"gradle.properties": """
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+""",
+"app/build.gradle.kts": """
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+android {
+    namespace = "com.luckyshopbd"
+    compileSdk = 35
+    defaultConfig {
+        applicationId = "com.luckyshopbd"
+        minSdk = 23
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0"
+    }
+}
+""",
+"app/src/main/AndroidManifest.xml": """
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="false"
+        android:label="Lucky Shop BD"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:supportsRtl="true">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+""",
+"app/src/main/java/com/luckyshopbd/MainActivity.kt": r"""
+package com.luckyshopbd
+
+import android.app.Activity
+import android.os.Bundle
+import android.graphics.Color
+import android.view.Gravity
+import android.view.View
+import android.widget.*
+
+class MainActivity : Activity() {
+    private val orange = Color.rgb(245, 90, 35)
+    private val dark = Color.rgb(35, 40, 50)
+    private lateinit var content: LinearLayout
+    private var cartCount = 0
+    private var sellerMode = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        showHome()
+    }
+
+    private fun base(title: String) {
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(248, 249, 251))
+        }
+        val header = TextView(this).apply {
+            text = "🛍  LUCKY SHOP BD"
+            textSize = 22f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(orange)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(18, 20, 18, 20)
+        }
+        outer.addView(header)
+        val scroll = ScrollView(this)
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(16, 16, 16, 24)
+        }
+        scroll.addView(content)
+        outer.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(outer)
+        if (title.isNotEmpty()) addText(title, 22f, dark, true, 12)
+    }
+
+    private fun addText(text: String, size: Float = 16f, color: Int = dark,
+                        bold: Boolean = false, top: Int = 6) {
+        val v = TextView(this).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(2, top, 2, 8)
+        }
+        content.addView(v)
+    }
+
+    private fun button(label: String, action: () -> Unit) {
+        val b = Button(this).apply {
+            text = label
+            isAllCaps = false
+            setTextColor(Color.WHITE)
+            setBackgroundColor(orange)
+            setOnClickListener { action() }
+        }
+        val p = LinearLayout.LayoutParams(-1, -2)
+        p.setMargins(0, 6, 0, 6)
+        content.addView(b, p)
+    }
+
+    private fun product(name: String, price: String, emoji: String) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(14, 12, 14, 12)
+            setBackgroundColor(Color.WHITE)
+        }
+        val label = TextView(this).apply {
+            text = "$emoji  $name\n৳$price"
+            textSize = 17f
+            setTextColor(dark)
+            setPadding(4, 8, 4, 8)
+        }
+        card.addView(label)
+        val add = Button(this).apply {
+            text = "কার্টে যোগ করুন"
+            isAllCaps = false
+            setOnClickListener {
+                cartCount++
+                Toast.makeText(this@MainActivity, "কার্টে যোগ হয়েছে (ডেমো)", Toast.LENGTH_SHORT).show()
+            }
+        }
+        card.addView(add)
+        val lp = LinearLayout.LayoutParams(-1, -2)
+        lp.setMargins(0, 8, 0, 8)
+        content.addView(card, lp)
+    }
+
+    private fun showHome() {
+        sellerMode = false
+        base("")
+        addText("আপনার পছন্দের কেনাকাটা এক জায়গায়", 18f, dark, true)
+        button("🏠  হোম") { showHome() }
+        button("🛒  কার্ট ($cartCount)") { showCart() }
+        button("🏪  Seller Dashboard") { showSeller() }
+        addText("জনপ্রিয় পণ্য", 20f, dark, true, 16)
+        product("Wireless Earbuds", "650", "🎧")
+        product("Smart Watch", "1,250", "⌚")
+        product("Backpack", "850", "🎒")
+        product("Water Bottle", "250", "🥤")
+        addText("এগুলো নমুনা পণ্য। আসল পণ্য ও দাম সার্ভার থেকে আসবে।", 13f, Color.GRAY)
+    }
+
+    private fun showCart() {
+        base("আপনার শপিং কার্ট")
+        addText("কার্টে পণ্য: $cartCount")
+        addText("এই প্রাথমিক সংস্করণে কার্টটি শুধু ডেমো।")
+        button("Checkout (এখনো চালু নয়)") {
+            Toast.makeText(this, "Backend ও অনুমোদিত payment gateway যুক্ত হলে চালু হবে", Toast.LENGTH_LONG).show()
+        }
+        button("← কেনাকাটায় ফিরুন") { showHome() }
+    }
+
+    private fun showSeller() {
+        sellerMode = true
+        base("Seller Dashboard")
+        addText("বিক্রেতা অ্যাকাউন্ট", 18f, dark, true)
+        addText("পণ্য যোগ করার নমুনা ফর্ম")
+        val name = EditText(this).apply { hint = "পণ্যের নাম" }
+        val price = EditText(this).apply {
+            hint = "দাম (টাকা)"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+        }
+        val description = EditText(this).apply { hint = "পণ্যের বিবরণ" }
+        content.addView(name)
+        content.addView(price)
+        content.addView(description)
+        button("পণ্য জমা দিন (ডেমো)") {
+            if (name.text.isBlank() || price.text.isBlank()) {
+                Toast.makeText(this, "পণ্যের নাম ও দাম লিখুন", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "ডেমো: পণ্য সার্ভারে সংরক্ষিত হয়নি", Toast.LENGTH_LONG).show()
+            }
+        }
+        button("← Buyer Home") { showHome() }
+        addText("নোট: বাস্তবে বিক্রেতার পরিচয় যাচাই, পণ্য moderation এবং অর্ডার ব্যবস্থাপনা backend-এ হবে।", 13f, Color.GRAY)
+    }
+}
+""",
+".github/workflows/build-apk.yml": """
+name: Build Lucky Shop BD APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Build debug APK
+        run: gradle :app:assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LuckyShopBD-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+""",
+"README.md": """
+# Lucky Shop BD — Android starter
+
+This is an initial Android project with:
+- Buyer home/product list
+- Demo cart
+- Seller dashboard and demo product form
+- GitHub Actions workflow to build a debug APK
+
+## Important
+This starter is **not a live marketplace**. Product data, accounts, seller verification,
+orders, inventory, admin controls and payment are not connected to a server yet.
+The checkout button is intentionally disabled. Do not collect bKash/Nagad PINs,
+OTP codes, card details, or payment screenshots as a substitute for a secure gateway.
+
+## Real payment requirements
+For live bKash/Nagad payments, the business owner must obtain an approved merchant
+account and official payment-gateway/API access. A secure backend must create and
+verify transactions using server-side credentials. Never put secret keys in the Android
+app or GitHub repository. Since the project owner is under 18, a parent/guardian or
+authorized adult must handle merchant onboarding, contracts, and financial accounts.
+
+## Build on GitHub
+1. Upload the contents of this folder to the root of a GitHub repository.
+2. Open the repository's **Actions** tab.
+3. Select **Build Lucky Shop BD APK** and press **Run workflow** (or push to main).
+4. When complete, open the workflow run and download the `LuckyShopBD-debug-apk` artifact.
+
+This is a debug APK for testing, not a Play Store release.
+"""
+}
+for rel, content in files.items():
+    p = root / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(textwrap.dedent(content).lstrip(), encoding="utf-8")
+
+zip_path = Path("/mnt/data/LuckyShopBD_Android_Starter.zip")
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
+    for p in root.rglob("*"):
+        if p.is_file():
+            z.write(p, p.relative_to(root.parent))
+print(f"Created: {zip_path}")
 
 create table public.products (
   id bigint generated always as identity primary key,
