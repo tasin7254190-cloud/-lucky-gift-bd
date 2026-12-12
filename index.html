@@ -1,69 +1,47 @@
-<!doctype html>
-<html lang="bn">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#087b5b">
-  <title>Lucky Gift BD — Shop & Rewards</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
-<header class="topbar">
-  <a class="brand" href="#"><span class="logo">🎁</span><span><b>Lucky Gift BD</b><small>Shop • Rewards • Gifts</small></span></a>
-  <button class="menu" id="menuBtn" aria-label="Open menu">☰</button>
-  <nav id="nav"><a href="#shop">শপ</a><a href="#rewards">রিওয়ার্ড</a><a href="#giveaway">ফ্রি গিফট</a><a href="#how">কীভাবে কাজ করে</a></nav>
-  <button class="profile" id="profileBtn">আমার অ্যাকাউন্ট</button>
-</header>
-<main>
-  <section class="hero">
-    <div class="hero-copy">
-      <span class="eyebrow">স্বাগতম Lucky Gift BD-তে</span>
-      <h1>পছন্দের পণ্য কিনুন,<br><em>রিওয়ার্ড</em> সংগ্রহ করুন।</h1>
-      <p>প্রতিটি যোগ্য কেনাকাটায় পয়েন্ট জমবে। পয়েন্ট দিয়ে নির্দিষ্ট উপহার রিডিম করুন। ফ্রি গিভঅ্যাওয়েতে অংশ নিতে কেনাকাটা বাধ্যতামূলক নয়।</p>
-      <div class="hero-actions"><a class="btn primary" href="#shop">শপিং শুরু করুন</a><a class="btn ghost" href="#giveaway">ফ্রি গিফট দেখুন</a></div>
-      <div class="trust"><span>✓ পরিষ্কার নিয়ম</span><span>✓ নিশ্চিত রিওয়ার্ড</span><span>✓ ফ্রি অংশগ্রহণ</span></div>
-    </div>
-    <div class="hero-art"><div class="giftbox">🎁</div><div class="float f1">⭐ ৫০ পয়েন্ট</div><div class="float f2">🎉 ফ্রি গিভঅ্যাওয়ে</div><div class="orb"></div></div>
-  </section>
 
-  <section class="stats">
-    <div><strong>১০০ পয়েন্ট</strong><span>ডেমো রিওয়ার্ড ব্যালেন্স</span></div>
-    <div><strong>০ টাকা</strong><span>ফ্রি গিভঅ্যাওয়েতে এন্ট্রি</span></div>
-    <div><strong>নির্দিষ্ট পয়েন্ট</strong><span>উপহার রিডিম করার নিয়ম</span></div>
-  </section>
+create table public.products (
+  id bigint generated always as identity primary key,
+  name text not null,
+  description text,
+  price numeric(10,2) not null
+    check (price >= 0),
+  image_url text,
+  stock integer not null default 0
+    check (stock >= 0),
+  active boolean default true,
+  created_at timestamptz default now()
+);
 
-  <section class="section" id="shop">
-    <div class="section-head"><div><span class="eyebrow">পছন্দের সংগ্রহ</span><h2>জনপ্রিয় পণ্য</h2></div><span class="muted">ডেমো পণ্য • নমুনা মূল্য</span></div>
-    <div class="cards">
-      <article class="product"><div class="product-art mint">🎧</div><div class="product-body"><span class="tag">গ্যাজেট</span><h3>ওয়্যারলেস হেডফোন</h3><p>৳ ১,২৫০</p><button class="btn small add" data-points="12">কার্টে যোগ করুন</button></div></article>
-      <article class="product"><div class="product-art peach">⌚</div><div class="product-body"><span class="tag">অ্যাক্সেসরিজ</span><h3>স্মার্ট ওয়াচ</h3><p>৳ ১,৮৯০</p><button class="btn small add" data-points="18">কার্টে যোগ করুন</button></div></article>
-      <article class="product"><div class="product-art lilac">🎒</div><div class="product-body"><span class="tag">লাইফস্টাইল</span><h3>ক্যাজুয়াল ব্যাকপ্যাক</h3><p>৳ ৯৫০</p><button class="btn small add" data-points="9">কার্টে যোগ করুন</button></div></article>
-    </div>
-    <p class="notice">এটি একটি প্রিভিউ: পণ্য, দাম ও কার্টের তথ্য নমুনা। এখানে কোনো অর্ডার বা পেমেন্ট নেওয়া হয় না।</p>
-  </section>
+create table public.orders (
+  id bigint generated always as identity primary key,
+  user_id uuid not null
+    references auth.users(id),
+  total numeric(10,2) not null
+    check (total > 0),
+  status text not null default 'pending'
+    check (status in (
+      'pending',
+      'paid',
+      'processing',
+      'shipped',
+      'cancelled'
+    )),
+  created_at timestamptz default now()
+);
 
-  <section class="section reward-section" id="rewards">
-    <div class="section-head"><div><span class="eyebrow">পয়েন্ট দিয়ে উপহার</span><h2>রিওয়ার্ড শপ</h2></div><div class="balance">⭐ <b id="points">১০০</b> পয়েন্ট</div></div>
-    <div class="cards">
-      <article class="reward"><div class="reward-icon">☕</div><div><span class="tag">৫০ পয়েন্ট</span><h3>মগ</h3><p>৫০ পয়েন্টে নিশ্চিতভাবে রিডিম করুন।</p><button class="btn small redeem" data-cost="50" data-item="মগ">রিডিম</button></div></article>
-      <article class="reward"><div class="reward-icon">📒</div><div><span class="tag">৮০ পয়েন্ট</span><h3>নোটবুক সেট</h3><p>৮০ পয়েন্টে নিশ্চিতভাবে রিডিম করুন।</p><button class="btn small redeem" data-cost="80" data-item="নোটবুক সেট">রিডিম</button></div></article>
-      <article class="reward"><div class="reward-icon">🧴</div><div><span class="tag">১২০ পয়েন্ট</span><h3>গিফট হ্যাম্পার</h3><p>১২০ পয়েন্টে নিশ্চিতভাবে রিডিম করুন।</p><button class="btn small redeem" data-cost="120" data-item="গিফট হ্যাম্পার">রিডিম</button></div></article>
-    </div>
-  </section>
+alter table public.products
+enable row level security;
 
-  <section class="giveaway section" id="giveaway">
-    <div class="giveaway-copy"><span class="eyebrow">কেনাকাটা ছাড়াই অংশ নিন</span><h2>মাসিক ফ্রি গিফট</h2><p>এই ডেমো গিভঅ্যাওয়েতে অংশগ্রহণ বিনামূল্যে। কোনো কুপন কেনা, পেমেন্ট বা পয়েন্ট খরচের প্রয়োজন নেই। বাস্তব আয়োজনের আগে পূর্ণ নিয়ম, যোগ্যতা, সময়সীমা ও বিজয়ী বাছাইয়ের পদ্ধতি প্রকাশ করতে হবে।</p><button class="btn light" id="joinBtn">ফ্রি অংশগ্রহণ</button><small id="joinStatus">ডেমো: বাটনে চাপলে শুধু এই ডিভাইসে অংশগ্রহণ দেখাবে।</small></div>
-    <div class="giveaway-visual">🎉<span>FREE<br>GIFT</span></div>
-  </section>
+alter table public.orders
+enable row level security;
 
-  <section class="section how" id="how">
-    <span class="eyebrow">সহজ ও স্বচ্ছ</span><h2>কীভাবে কাজ করে</h2>
-    <div class="steps"><div><b>১</b><h3>পণ্য বেছে নিন</h3><p>শপ থেকে পণ্য নির্বাচন করুন।</p></div><div><b>২</b><h3>পয়েন্ট সংগ্রহ</h3><p>যোগ্য অর্ডার সম্পন্ন হলে পয়েন্ট যোগ হবে।</p></div><div><b>৩</b><h3>নিশ্চিত উপহার</h3><p>নির্দিষ্ট পয়েন্টে দেখানো উপহার রিডিম করুন।</p></div></div>
-  </section>
-</main>
-<footer><a class="brand" href="#"><span class="logo">🎁</span><b>Lucky Gift BD</b></a><p>ডেমো ওয়েবসাইট • বাস্তব লেনদেন চালু নেই</p><div><a href="#how">নিয়ম</a><a href="#giveaway">ফ্রি গিফট</a><a href="mailto:hello@example.com">যোগাযোগ (নমুনা)</a></div><small>© 2026 Lucky Gift BD. All rights reserved.</small></footer>
-<div class="toast" id="toast" role="status"></div>
-<dialog id="accountDialog"><form method="dialog" class="dialog"><button class="close" aria-label="Close">×</button><span class="eyebrow">ডেমো অ্যাকাউন্ট</span><h2>স্বাগতম!</h2><p>এই প্রিভিউতে লগইন/রেজিস্ট্রেশন আসল সার্ভারের সঙ্গে যুক্ত নয়।</p><label>নাম<input placeholder="তোমার নাম"></label><label>ইমেইল<input type="email" placeholder="name@example.com"></label><button class="btn primary">বন্ধ করুন</button></form></dialog>
-<script src="app.js"></script>
-</body>
-</html>
+create policy "Anyone can view active products"
+on public.products
+for select
+using (active = true);
+
+create policy "Users can view their own orders"
+on public.orders
+for select
+to authenticated
+using (auth.uid() = user_id);
